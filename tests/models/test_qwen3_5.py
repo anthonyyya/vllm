@@ -70,7 +70,13 @@ def test_nvidia_mtp_vocab_is_attached_before_use(
         max_model_len=128,
         revision="target-revision",
     )
-    parallel_config = ParallelConfig(pipeline_parallel_size=pp_size)
+    # Only the PP size is read; pretend there are enough local GPUs for it.
+    from unittest import mock
+
+    from vllm.platforms import current_platform
+
+    with mock.patch.object(current_platform, "device_count", return_value=pp_size):
+        parallel_config = ParallelConfig(pipeline_parallel_size=pp_size)
     speculative_config = SpeculativeConfig(
         method="mtp",
         model=str(draft_path) if draft_identity == "other_checkpoint" else None,
